@@ -10,6 +10,9 @@
                 "pixels": 20,
                 "frames": 3
             }
+        },
+        "speaker": {
+            "mac": ""
         }
     }
 }

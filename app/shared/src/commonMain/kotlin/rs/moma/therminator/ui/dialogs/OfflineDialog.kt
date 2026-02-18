@@ -48,6 +48,11 @@ fun OfflineDialog(onRetry: () -> Unit) {
                 .padding(horizontal = 26.dp, vertical = 28.dp)
                 .widthIn(max = 360.dp)
                 .fillMaxWidth()
+                .clickable(
+                    indication = null,
+                    onClick = {},
+                    interactionSource = remember { MutableInteractionSource() }
+                )
         ) {
             Spacer(Modifier.height(4.dp))
             Text("Server is unreachable", fontSize = 24.sp)

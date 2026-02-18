@@ -5,14 +5,12 @@ import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import therminator.shared.generated.resources.ic_add_tracks
 import androidx.compose.foundation.layout.asPaddingValues
 import rs.moma.therminator.ui.dialogs.ConfirmationDialog
 import rs.moma.therminator.ui.dialogs.CreateFolderDialog
-import therminator.shared.generated.resources.ic_new_dir
 import androidx.compose.foundation.layout.PaddingValues
-import therminator.shared.generated.resources.ic_delete
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.FloatingActionButton
@@ -20,7 +18,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
-import therminator.shared.generated.resources.ic_back
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBars
 import rs.moma.therminator.viewmodels.FilesViewModel
@@ -42,6 +39,7 @@ import rs.moma.therminator.ui.theme.OutlineColor
 import androidx.compose.foundation.layout.width
 import rs.moma.therminator.data.models.FileItem
 import rs.moma.therminator.ui.theme.AccentColor
+import therminator.shared.generated.resources.*
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -167,6 +165,7 @@ fun FilesScreen(navController: NavHostController, topPadding: Int = 0) {
         FloatingActionButton(
             onClick = { filePicker.launch() },
             modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
+            shape = RoundedCornerShape(12.dp),
             containerColor = AccentColor,
             contentColor = Color.White
         ) {

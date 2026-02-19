@@ -15,6 +15,7 @@
             "brightness": 75
         },
         "camera": {
+            "socket": "/tmp/therminator_camera.sock",
             "mac": "",
             "resolution": 0,
             "framerate": 4,

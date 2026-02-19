@@ -1,5 +1,5 @@
 {
-    "password": "",
+    "password": "demo123",
     "key": "",
     "config": {
         "files": {
@@ -12,7 +12,7 @@
             "longitude": 19.822706
         },
         "display": {
-            "brightness": 100
+            "brightness": 75
         },
         "camera": {
             "mac": "",

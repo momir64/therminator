@@ -26,7 +26,8 @@ CONFIG_FILE = f"{WORKING_DIR}/config.json"
 ALARMS_FILE = f"{WORKING_DIR}/alarms.json"
 ICONS_DIR = f"{WORKING_DIR}/icons"
 NEXT_ALARM_DISPLAY_DURATION = 3200
-CAMERA_DISMISS_ALARM_TIMEOUT = 30
+CAMERA_DISMISS_ALARM_TIMEOUT = 15 * 60
+CAMERA_DISMISS_GRACE_PERIOD = 60
 CAMERA_UNAVAILABLE_TIMEOUT = 10
 SPEAKER_SWITCH_TIMEOUT = 60
 BOUNCE_TIME = 50
@@ -131,9 +132,10 @@ class Display:
             reader, writer = await asyncio.open_unix_connection(self.camera_socket)
             start = time.time()
             frames = 0
-            while alive() and time.time() - start < CAMERA_DISMISS_ALARM_TIMEOUT:
+            while alive() and time.time() - start < CAMERA_DISMISS_GRACE_PERIOD + CAMERA_DISMISS_ALARM_TIMEOUT:
                 line = await asyncio.wait_for(reader.readline(), timeout=CAMERA_UNAVAILABLE_TIMEOUT)
                 if not line: break
+                if time.time() - start < CAMERA_DISMISS_GRACE_PERIOD: continue
                 values = json.loads(line.decode().strip())
                 count = sum(1 for row in values for value in row if value >= self.camera_threshold["temperature"])
                 frames = frames + 1 if count >= self.camera_threshold["pixels"] else 0
@@ -162,7 +164,7 @@ class Display:
         asyncio.run_coroutine_threadsafe(_trigger(pick), self.loop)
 
     def check_alarms(self):
-        if self.active_alarm is not None and self.alarm_started_at is not None and time.time() - self.alarm_started_at >= SPEAKER_SWITCH_TIMEOUT:
+        if self.active_alarm is not None and self.alarm_started_at is not None and self.current_speaker != "REMOTE" and time.time() - self.alarm_started_at >= SPEAKER_SWITCH_TIMEOUT:
             self.alarm_started_at = None
             speaker = "LOCAL" if self.current_speaker == "REMOTE" else "REMOTE"
             self.trigger_alarm(self.active_alarm, speaker)

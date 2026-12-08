@@ -4,7 +4,6 @@ from sanic import Sanic, Request, Websocket
 from files import safe_path, valid_tracks
 from battery import BatterySensor
 from sanic.request import File
-from sanic_cors import CORS
 import asyncio
 import base64
 import files
@@ -17,7 +16,6 @@ SOUND_TEST_FILE = f"{WORKING_DIR}/test.json"
 ALARMS_FILE = f"{WORKING_DIR}/alarms.json"
 CONFIG_FILE = f"{WORKING_DIR}/config.json"
 app = Sanic("Therminator")
-CORS(app, resources={r"/*": {"origins": "*"}})
 
 
 @app.exception(Exception)

@@ -1,1 +1,4 @@
-*/.idea
+**/.idea
+server/config.json
+server/alarms.json
+server/test.json

@@ -11,7 +11,7 @@ import httpx
 import json
 import os
 
-WORKING_DIR = "/root/Desktop/therminator/server"
+WORKING_DIR = "/opt/therminator/server"
 SOUND_TEST_FILE = f"{WORKING_DIR}/test.json"
 ALARMS_FILE = f"{WORKING_DIR}/alarms.json"
 CONFIG_FILE = f"{WORKING_DIR}/config.json"

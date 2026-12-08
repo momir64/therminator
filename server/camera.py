@@ -4,7 +4,7 @@ import asyncio
 import json
 import os
 
-WORKING_DIR = "/root/Desktop/therminator/server"
+WORKING_DIR = "/opt/therminator/server"
 CONFIG_FILE = f"{WORKING_DIR}/config.json"
 
 

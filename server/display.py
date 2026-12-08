@@ -20,7 +20,7 @@ import io
 import os
 
 WEATHER_URL = "https://weather.googleapis.com/v1/currentConditions:lookup"
-WORKING_DIR = "/root/Desktop/therminator/server"
+WORKING_DIR = "/opt/therminator/server"
 SOUND_TEST_FILE = f"{WORKING_DIR}/test.json"
 CONFIG_FILE = f"{WORKING_DIR}/config.json"
 ALARMS_FILE = f"{WORKING_DIR}/alarms.json"

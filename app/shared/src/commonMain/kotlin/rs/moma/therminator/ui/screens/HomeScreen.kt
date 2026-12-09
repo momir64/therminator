@@ -1,10 +1,14 @@
 package rs.moma.therminator.ui.screens
 
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import rs.moma.therminator.ui.utils.shouldShowPullIndicator
 import androidx.compose.foundation.layout.asPaddingValues
+import rs.moma.therminator.ui.utils.correctScrollPosition
 import rs.moma.therminator.viewmodels.AlarmListViewModel
 import androidx.compose.foundation.layout.PaddingValues
 import rs.moma.therminator.ui.utils.BatteryIconProvider
@@ -108,13 +112,16 @@ fun HomeScreen(navController: NavHostController, topPadding: Int = 0) {
             LaunchedEffect(alarms) {
                 val newOrderedIds = alarms.sortedWith(compareBy({ !it.active }, { it.hours }, { it.minutes }, { minutesUntilAlarm(it) }, { it.name })).map { it.id }
                 val firstIndex = lazyListState.firstVisibleItemIndex
-                val anchorIndex = if (orderedIds.getOrNull(firstIndex) == toggledId) firstIndex + 1 else firstIndex
-                val anchorId = orderedIds.getOrNull(anchorIndex)
-                val anchorOffset = if (anchorIndex == firstIndex) lazyListState.firstVisibleItemScrollOffset else 0
+                val topId = orderedIds.getOrNull(firstIndex)
+                val toggledMoved = toggledId != null && topId == toggledId &&
+                    orderedIds.indexOf(toggledId) != newOrderedIds.indexOf(toggledId)
+                val anchorId = if (toggledMoved) orderedIds.getOrNull(firstIndex + 1) else null
                 toggledId = null
                 orderedIds = newOrderedIds
-                val newIndex = newOrderedIds.indexOf(anchorId)
-                if (anchorId != null && newIndex >= 0) lazyListState.requestScrollToItem(newIndex, anchorOffset)
+                if (anchorId != null) {
+                    val newIndex = newOrderedIds.indexOf(anchorId)
+                    if (newIndex >= 0) lazyListState.correctScrollPosition(newIndex, 0)
+                }
             }
             val sortedAlarms = orderedIds.mapNotNull { id -> alarms.find { it.id == id } }
             val nextAlarm = alarms.filter { it.active }.minByOrNull { minutesUntilAlarm(it) }
@@ -137,10 +144,21 @@ fun HomeScreen(navController: NavHostController, topPadding: Int = 0) {
                 }
             }
 
+            val pullToRefreshState = rememberPullToRefreshState()
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
+                state = pullToRefreshState,
                 modifier = Modifier.fillMaxSize(),
-                onRefresh = { alarmListViewModel.refresh(true) }
+                onRefresh = { alarmListViewModel.refresh(true) },
+                indicator = {
+                    if (shouldShowPullIndicator(isRefreshing, pullToRefreshState.distanceFraction)) {
+                        PullToRefreshDefaults.Indicator(
+                            modifier = Modifier.align(Alignment.TopCenter),
+                            isRefreshing = isRefreshing,
+                            state = pullToRefreshState
+                        )
+                    }
+                }
             ) {
                 LazyColumn(
                     state = lazyListState,

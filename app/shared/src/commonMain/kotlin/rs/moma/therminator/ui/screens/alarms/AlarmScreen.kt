@@ -3,6 +3,7 @@ package rs.moma.therminator.ui.screens.alarms
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.asPaddingValues
 import rs.moma.therminator.ui.dialogs.ConfirmationDialog
 import rs.moma.therminator.viewmodels.AlarmListViewModel
@@ -24,6 +25,7 @@ import rs.moma.therminator.viewmodels.MainViewModel
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import therminator.shared.generated.resources.Res
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -97,7 +99,7 @@ fun AlarmScreen(navController: NavHostController, topPadding: Int = 0) {
             ) { focusManager.clearFocus() },
         contentAlignment = Alignment.Center
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxHeight().wrapContentWidth().widthIn(max = 512.dp)) {
             Row(
                 Modifier.fillMaxWidth()
                     .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), start = 10.dp, end = 12.dp),

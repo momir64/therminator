@@ -3,7 +3,6 @@ package rs.moma.therminator.ui.screens.alarms
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.asPaddingValues
 import rs.moma.therminator.ui.dialogs.ConfirmationDialog
 import rs.moma.therminator.viewmodels.AlarmListViewModel
@@ -70,7 +69,6 @@ import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 fun AlarmScreen(navController: NavHostController, topPadding: Int = 0) {
     val focusManager = LocalFocusManager.current
     val toastService = koinInject<ToastService>()

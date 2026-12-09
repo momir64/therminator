@@ -73,26 +73,26 @@ fun SettingsScreen(navController: NavController, topPadding: Int = 0) {
             modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
             contentPadding = PaddingValues(bottom = 12.dp)
         ) {
-            items(options, key = { it.first }) { option ->
+            items(options, key = { it.first }) { (val first, val second, val third) ->
                 Card(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp, vertical = 8.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable { navController.navigate(option.second) }
+                        .clickable { navController.navigate(second) }
                 ) {
                     Row(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            painterResource(option.third),
-                            contentDescription = option.first,
+                            painterResource(third),
+                            contentDescription = first,
                             Modifier.size(28.dp),
                             tint = OutlineColor
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(option.first, modifier = Modifier.padding(8.dp))
+                        Text(first, modifier = Modifier.padding(8.dp))
                         Spacer(Modifier.weight(1f))
                         Icon(
                             painterResource(Res.drawable.ic_enter),

@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 
 @Serializable
-sealed class Screen() {
+sealed class Screen {
     @Serializable
     @SerialName("login")
     data object Login : Screen()

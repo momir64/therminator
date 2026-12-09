@@ -200,8 +200,8 @@ fun FilesScreen(navController: NavHostController, topPadding: Int = 0) {
 
     if (showDeleteConfirmation) {
         val selectedFolders = items.filter { it.selected && it.type == FileItemType.FOLDER }
-        val totalCount = items.count { it.selected && it.type == FileItemType.FILE } + items.count { item ->
-            item.type == FileItemType.FILE && selectedFolders.any { folder -> item.path.startsWith(folder.path + folder.name + "/") }
+        val totalCount = items.count { it.selected && it.type == FileItemType.FILE } + items.count { (val type, val path) ->
+            type == FileItemType.FILE && selectedFolders.any { folder -> path.startsWith(folder.path + folder.name + "/") }
         }
         ConfirmationDialog(
             title = "Delete $totalCount file${if (totalCount != 1) "s" else ""}?",

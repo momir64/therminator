@@ -5,9 +5,11 @@ import rs.moma.therminator.data.models.CameraSettings
 import rs.moma.therminator.data.models.ResponseStatus
 import rs.moma.therminator.data.models.LocationInfo
 import rs.moma.therminator.data.models.DisplayInfo
+import kotlinx.coroutines.currentCoroutineContext
 import rs.moma.therminator.data.models.AlarmInfo
 import rs.moma.therminator.data.models.FileItem
 import io.ktor.client.request.forms.formData
+import kotlinx.coroutines.ensureActive
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.request.post
@@ -30,18 +32,21 @@ class RestApi(private val client: HttpClient) {
             setBody(body)
         }.status)
     } catch (_: Throwable) {
+        currentCoroutineContext().ensureActive()
         ResponseStatus.Error
     }
 
     private suspend inline fun <reified T> getBody(endpoint: String, default: T): T = try {
         client.get("$baseUrl$endpoint").body()
     } catch (_: Throwable) {
+        currentCoroutineContext().ensureActive()
         default
     }
 
     private suspend fun get(endpoint: String = ""): ResponseStatus = try {
         ResponseStatus.from(client.get("$baseUrl$endpoint").status)
     } catch (_: Throwable) {
+        currentCoroutineContext().ensureActive()
         ResponseStatus.Error
     }
 
@@ -62,7 +67,7 @@ class RestApi(private val client: HttpClient) {
                 MultiPartFormDataContent(
                     formData {
                         append("path", path)
-                        files.forEach { (fileName, fileData) ->
+                        files.forEach { [fileName, fileData] ->
                             append("tracks", fileData, Headers.build {
                                 append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
                             })
@@ -71,6 +76,7 @@ class RestApi(private val client: HttpClient) {
                 ))
         }.status)
     } catch (_: Throwable) {
+        currentCoroutineContext().ensureActive()
         ResponseStatus.Error
     }
 

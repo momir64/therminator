@@ -5,15 +5,18 @@ import rs.moma.therminator.data.remote.HttpClientManager
 import rs.moma.therminator.data.models.ResponseStatus.*
 import rs.moma.therminator.data.remote.AuthProvider
 import rs.moma.therminator.data.models.BatteryInfo
+import kotlin.time.Duration.Companion.milliseconds
 import io.ktor.client.plugins.websocket.webSocket
 import rs.moma.therminator.data.local.SecureStore
 import rs.moma.therminator.ui.utils.ToastService
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CancellationException
 import rs.moma.therminator.data.remote.RestApi
 import org.koin.core.component.KoinComponent
 import kotlinx.coroutines.flow.asStateFlow
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.onEach
 import org.koin.core.component.inject
 import androidx.lifecycle.ViewModel
@@ -83,6 +86,7 @@ class MainViewModel : ViewModel(), KoinComponent {
                                 _batteryInfo.emit(BatteryInfo(frame.readText()))
                     }
                 } catch (e: Exception) {
+                    if (e is CancellationException) ensureActive()
                     println("Battery WebSocket error: $e")
                     if (e.message != "Software caused connection abort" &&
                         e.message != "Unable to resolve host \"therminator.moma.rs\": No address associated with hostname") {
@@ -90,7 +94,7 @@ class MainViewModel : ViewModel(), KoinComponent {
                     }
                 }
 
-                delay(1000)
+                delay(1000.milliseconds)
             }
         }
     }

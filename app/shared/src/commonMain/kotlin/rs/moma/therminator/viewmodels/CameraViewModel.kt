@@ -7,11 +7,13 @@ import rs.moma.therminator.data.remote.AuthProvider
 import rs.moma.therminator.data.models.CameraFrame
 import io.ktor.client.plugins.websocket.webSocket
 import rs.moma.therminator.ui.utils.ToastService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import rs.moma.therminator.data.remote.RestApi
 import org.koin.core.component.KoinComponent
 import kotlinx.coroutines.flow.asStateFlow
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ensureActive
 import org.koin.core.component.inject
 import androidx.lifecycle.ViewModel
 import io.ktor.websocket.readText
@@ -57,6 +59,7 @@ class CameraViewModel : ViewModel(), KoinComponent {
                             _cameraFrame.emit(CameraFrame(frame.readText()))
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) ensureActive()
                 println("Camera WebSocket error: $e")
             } finally {
                 _isCameraOffline.value = true

@@ -1,6 +1,5 @@
 package rs.moma.therminator.ui.screens
 
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,8 +21,10 @@ import androidx.compose.foundation.layout.statusBars
 import rs.moma.therminator.viewmodels.AlarmViewModel
 import rs.moma.therminator.ui.dialogs.OfflineDialog
 import rs.moma.therminator.viewmodels.MainViewModel
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import rs.moma.therminator.ui.utils.timeUntilAlarm
 import androidx.compose.foundation.layout.padding
 import therminator.shared.generated.resources.Res
@@ -60,7 +61,6 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 @Composable
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun HomeScreen(navController: NavHostController, topPadding: Int = 0) {
     val lazyListState = rememberLazyListState()
     val mainViewModel = koinInject<MainViewModel>()
@@ -75,7 +75,7 @@ fun HomeScreen(navController: NavHostController, topPadding: Int = 0) {
     var tick by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(1000)
+            delay(1000.milliseconds)
             tick++
         }
     }
@@ -102,7 +102,21 @@ fun HomeScreen(navController: NavHostController, topPadding: Int = 0) {
                 }
             }
 
-            val sortedAlarms = alarms.sortedWith(compareBy({ !it.active }, { it.hours }, { it.minutes }, { minutesUntilAlarm(it) }, { it.name }))
+            var orderedIds by remember { mutableStateOf<List<Int?>>(emptyList()) }
+            var toggledId by remember { mutableStateOf<Int?>(null) }
+
+            LaunchedEffect(alarms) {
+                val newOrderedIds = alarms.sortedWith(compareBy({ !it.active }, { it.hours }, { it.minutes }, { minutesUntilAlarm(it) }, { it.name })).map { it.id }
+                val firstIndex = lazyListState.firstVisibleItemIndex
+                val anchorIndex = if (orderedIds.getOrNull(firstIndex) == toggledId) firstIndex + 1 else firstIndex
+                val anchorId = orderedIds.getOrNull(anchorIndex)
+                val anchorOffset = if (anchorIndex == firstIndex) lazyListState.firstVisibleItemScrollOffset else 0
+                toggledId = null
+                orderedIds = newOrderedIds
+                val newIndex = newOrderedIds.indexOf(anchorId)
+                if (anchorId != null && newIndex >= 0) lazyListState.requestScrollToItem(newIndex, anchorOffset)
+            }
+            val sortedAlarms = orderedIds.mapNotNull { id -> alarms.find { it.id == id } }
             val nextAlarm = alarms.filter { it.active }.minByOrNull { minutesUntilAlarm(it) }
             Row(
                 Modifier.height(36.dp).padding(bottom = 6.dp, start = 26.dp, end = 26.dp),
@@ -140,7 +154,10 @@ fun HomeScreen(navController: NavHostController, topPadding: Int = 0) {
                                 alarmViewModel.select(alarm)
                                 navController.navigate(Screen.Alarm)
                             },
-                            onSwitchClicked = { active -> alarmListViewModel.toggleAlarm(alarm, active) }
+                            onSwitchClicked = { active ->
+                                toggledId = alarm.id
+                                alarmListViewModel.toggleAlarm(alarm, active)
+                            }
                         )
                     }
                     item { Spacer(Modifier.height(96.dp)) }

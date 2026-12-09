@@ -2,7 +2,6 @@ package rs.moma.therminator.ui.dialogs
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TimePickerSelectionMode
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 fun TimePickerDialog(
     initialHour: Int,
     initialMinute: Int,
@@ -76,11 +74,11 @@ fun TimePickerDialog(
                     selectorColor = AccentColor,
                     clockDialColor = ButtonColor2,
                     clockDialSelectedContentColor = Color.White,
-                    clockDialUnselectedContentColor = PrimaryColor,
+                    clockDialContentColor = PrimaryColor,
                     timeSelectorSelectedContentColor = Color.White,
                     timeSelectorSelectedContainerColor = AccentColor,
-                    timeSelectorUnselectedContentColor = PrimaryColor,
-                    timeSelectorUnselectedContainerColor = ButtonColor2,
+                    timeSelectorContentColor = PrimaryColor,
+                    timeSelectorContainerColor = ButtonColor2,
                 )
             )
             Spacer(Modifier.height(16.dp))

@@ -15,12 +15,27 @@ WORKING_DIR = "/opt/therminator/server"
 SOUND_TEST_FILE = f"{WORKING_DIR}/test.json"
 ALARMS_FILE = f"{WORKING_DIR}/alarms.json"
 CONFIG_FILE = f"{WORKING_DIR}/config.json"
+ALLOWED_ORIGIN = "https://clock.moma.rs"
 app = Sanic("Therminator")
 
 
 @app.exception(Exception)
 async def handle_all(request, exception):
     return json_response({"error": "Something went wrong"}, status=500)
+
+
+@app.middleware("request")
+async def cors_preflight(request: Request):
+    if request.method == "OPTIONS":
+        return empty()
+
+
+@app.middleware("response")
+async def cors_headers(request: Request, response):
+    if request.headers.get("origin") == ALLOWED_ORIGIN:
+        response.headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN
+        response.headers["Access-Control-Allow-Headers"] = "auth, content-type"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
 
 
 @app.listener("before_server_start")

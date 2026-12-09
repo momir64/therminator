@@ -101,6 +101,11 @@ class ThermalCamera:
                     await self._client.disconnect()
                 except Exception as e:
                     print(f"Exception disconnecting: {e}")
+                    proc = await asyncio.create_subprocess_exec(
+                        "bluetoothctl", "disconnect", self._address,
+                        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+                    )
+                    await proc.wait()
 
                 await asyncio.sleep(self._RECONNECT_DELAY)
 

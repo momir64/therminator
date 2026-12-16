@@ -181,8 +181,8 @@ async def upload_tracks(request: Request):
     for track in request.files.getlist("tracks"):
         if not isinstance(track, File): continue
         try:
-            name, ext = os.path.splitext(track.name)
-            filepath, counter = os.path.join(target_dir, track.name), 2
+            name, ext = os.path.splitext(os.path.basename(track.name))
+            filepath, counter = os.path.join(target_dir, name + ext), 2
             while os.path.exists(filepath):
                 filepath = os.path.join(target_dir, f"{name}_{counter}{ext}")
                 counter += 1
@@ -199,6 +199,7 @@ async def delete_files(request: Request):
     if not paths: return json_response({"error": "No paths provided"}, status=400)
     for path in paths:
         target = safe_path(app.ctx.files_root, path)
+        if target == app.ctx.files_root: continue
         try:
             if os.path.isfile(target):
                 os.remove(target)

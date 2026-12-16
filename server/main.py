@@ -55,7 +55,7 @@ async def config(server: Sanic):
 
 @app.middleware("request")
 async def auth_middleware(request: Request):
-    if request.headers.get("upgrade", "").lower() == "websocket":
+    if request.path in ("/camera", "/battery"):
         return
     header = request.headers.get("auth")
     if not header:

@@ -1,0 +1,6 @@
+[Unit]
+Description=Check therminator.moma.rs and restart DietPi services on 503
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/therminator-checkup

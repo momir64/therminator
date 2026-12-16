@@ -1,0 +1,11 @@
+[Unit]
+Description=Run therminator-checkup service every 45 seconds
+
+[Timer]
+OnBootSec=45
+OnUnitActiveSec=45
+AccuracySec=1s
+Unit=therminator-checkup.service
+
+[Install]
+WantedBy=timers.target

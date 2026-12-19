@@ -47,11 +47,16 @@ class AndroidSecureStore(private val context: Context) : SecureStore {
 
     override suspend fun load(): String? {
         val stored = context.dataStore.data.first()[PASS_KEY] ?: return null
-        val [ivStr, dataStr] = stored.split(":")
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        val key = getOrCreateKey()
-        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, Base64.decode(ivStr, Base64.NO_WRAP)))
-        return String(cipher.doFinal(Base64.decode(dataStr, Base64.NO_WRAP)))
+        return try {
+            val [ivStr, dataStr] = stored.split(":")
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            val key = getOrCreateKey()
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, Base64.decode(ivStr, Base64.NO_WRAP)))
+            String(cipher.doFinal(Base64.decode(dataStr, Base64.NO_WRAP)))
+        } catch (_: Exception) {
+            clear()
+            null
+        }
     }
 
     override suspend fun clear() {

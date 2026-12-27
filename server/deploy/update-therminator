@@ -1,0 +1,19 @@
+#!/bin/bash
+set -e
+cd /opt/therminator
+sudo -u therminator git pull
+
+version=$(sudo -u therminator git log -1 --format=%H -- app)
+archive=$(mktemp)
+trap 'rm -f "$archive"' EXIT
+if ! curl -fsSL -o "$archive" "https://github.com/momir64/therminator/releases/download/web/web-$version.tar.gz"; then
+    echo "the web build for $version isn't published yet, try again in a few minutes"
+    exit 1
+fi
+
+rm -rf server/web
+sudo -u therminator mkdir server/web
+sudo -u therminator tar -xzf - -C server/web < "$archive"
+
+systemctl restart therminator.service therminator-camera.service
+echo "therminator updated and restarted"

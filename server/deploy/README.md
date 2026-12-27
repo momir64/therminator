@@ -11,6 +11,17 @@ sudo systemctl enable --now therminator-checkup.timer
 
 Edit the URL inside the script for your own domain.
 
+## Web app
+
+The server serves the files in `server/web` to requests whose host is `clock.moma.rs`, so whatever forwards to port 200 has to keep the `Host` header. The files aren't committed: GitHub Actions builds `app/webApp` on every push that changes `app/`, and `update-therminator` downloads that build. With the repository cloned to `/opt/therminator`:
+
+```bash
+sudo install -m 755 -o root -g root server/deploy/update-therminator /usr/local/sbin/update-therminator
+sudo update-therminator
+```
+
+Edit `PAGE_HOST` in `main.py` and the download address in `update-therminator` for your own domain and repository.
+
 ## Sandbox
 
 The `*.service.d/hardening.conf` drop-ins restrict `therminator`, `therminator-camera` and `therminator-display`. The services must already exist and run as the `therminator` user.

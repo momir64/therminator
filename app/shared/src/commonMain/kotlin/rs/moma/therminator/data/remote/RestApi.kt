@@ -23,7 +23,11 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.Headers
 
 class RestApi(private val client: HttpClient) {
-    val baseUrl = "https://therminator.moma.rs"
+    companion object {
+        const val BASE_URL = "https://therminator.moma.rs"
+    }
+
+    val baseUrl = BASE_URL
 
     private suspend inline fun <reified T> requestJson(method: HttpMethod, endpoint: String, body: T): ResponseStatus = try {
         ResponseStatus.from(client.request("$baseUrl$endpoint") {

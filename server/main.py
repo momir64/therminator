@@ -1,27 +1,41 @@
+from sanic.response import empty, file as file_response, json as json_response
 from sanic.exceptions import Unauthorized, WebsocketClosed
-from sanic.response import empty, json as json_response
 from sanic import Sanic, Request, Websocket
 from files import safe_path, valid_tracks
 from battery import BatterySensor
 from sanic.request import File
+import mimetypes
 import asyncio
+import hashlib
+import secrets
 import base64
 import files
 import httpx
+import hmac
 import json
+import time
 import os
 
 WORKING_DIR = "/opt/therminator/server"
 SOUND_TEST_FILE = f"{WORKING_DIR}/test.json"
 ALARMS_FILE = f"{WORKING_DIR}/alarms.json"
 CONFIG_FILE = f"{WORKING_DIR}/config.json"
-ALLOWED_ORIGIN = "https://clock.moma.rs"
+SECRET_FILE = f"{WORKING_DIR}/session.key"
+WEB_DIR = f"{WORKING_DIR}/web"
+PAGE_HOST = "clock.moma.rs"
+ALLOWED_ORIGIN = f"https://{PAGE_HOST}"
+SESSION_SECONDS = 30 * 24 * 60 * 60
+SESSION_COOKIE = "session"
+FAILURE_SECONDS = 5 * 60
+MAX_FAILURES = 10
+
 app = Sanic("Therminator")
+mimetypes.add_type("text/javascript", ".mjs")
 
 
 @app.exception(Exception)
 async def handle_all(request, exception):
-    return json_response({"error": "Something went wrong"}, status=500)
+    return json_response({"error": "Something went wrong"}, status=getattr(exception, "status_code", 500))
 
 
 @app.middleware("request")
@@ -36,6 +50,18 @@ async def cors_headers(request: Request, response):
         response.headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN
         response.headers["Access-Control-Allow-Headers"] = "auth, content-type"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    if request.host == PAGE_HOST:
+        response.headers["Cache-Control"] = "no-cache"
+
+
+def load_secret() -> bytes:
+    if not os.path.exists(SECRET_FILE):
+        with open(SECRET_FILE, "xb", opener=lambda name, flags: os.open(name, flags, 0o600)) as file:
+            file.write(secrets.token_bytes(32))
+    with open(SECRET_FILE, "rb") as file:
+        return file.read()
 
 
 @app.listener("before_server_start")
@@ -44,6 +70,8 @@ async def config(server: Sanic):
     with open(CONFIG_FILE) as file:
         data = json.load(file)
         server.ctx.password = data["password"]
+        server.ctx.session_key = hmac.new(load_secret(), server.ctx.password.encode(), hashlib.sha256).digest()
+        server.ctx.failures = {}
         server.ctx.google_key = data["key"]
         server.ctx.config = data["config"]
         server.ctx.files_root = data["config"]["files"]["root"]
@@ -53,36 +81,97 @@ async def config(server: Sanic):
         server.ctx.alarms = json.load(file)
 
 
+def _password_ok(encoded) -> bool:
+    try:
+        return hmac.compare_digest(base64.b64decode(encoded), app.ctx.password.encode())
+    except Exception:
+        return False
+
+
+def sign_session(expires: str) -> str:
+    return hmac.new(app.ctx.session_key, expires.encode(), hashlib.sha256).hexdigest()
+
+
+def create_session() -> str:
+    expires = str(int(time.time()) + SESSION_SECONDS)
+    return f"{expires}.{sign_session(expires)}"
+
+
+def _session_ok(request: Request) -> bool:
+    expires, _, signature = request.cookies.get(SESSION_COOKIE, "").partition(".")
+    return hmac.compare_digest(signature.encode(), sign_session(expires).encode()) and int(expires) > time.time()
+
+
+def client_address(request: Request) -> str:
+    return request.headers.get("cf-connecting-ip") or request.ip
+
+
+def is_blocked(request: Request) -> bool:
+    address = client_address(request)
+    oldest = time.monotonic() - FAILURE_SECONDS
+    guesses = {guess: moment for guess, moment in app.ctx.failures.pop(address, {}).items() if moment > oldest}
+    if guesses:
+        app.ctx.failures[address] = guesses
+    return len(guesses) >= MAX_FAILURES
+
+
+def record_failure(request: Request, guess):
+    app.ctx.failures.setdefault(client_address(request), {}).setdefault(guess, time.monotonic())
+
+
+def _cookie_ok(request: Request) -> bool:
+    return request.headers.get("origin") == ALLOWED_ORIGIN and _session_ok(request)
+
+
 @app.middleware("request")
 async def auth_middleware(request: Request):
     if request.path in ("/camera", "/battery"):
         return
+    if request.host == PAGE_HOST and request.route and request.route.name.endswith((".web", ".ping")):
+        return
     header = request.headers.get("auth")
-    if not header:
-        raise Unauthorized("Missing authorization header")
-    try:
-        decoded = base64.b64decode(header).decode()
-    except Exception:
-        raise Unauthorized("Invalid token")
-    if decoded != app.ctx.password:
-        raise Unauthorized("Forbidden")
+    if not header and _cookie_ok(request):
+        return
+    if is_blocked(request):
+        return json_response({"error": "Too many attempts"}, status=429)
+    if header:
+        if _password_ok(header):
+            return
+        record_failure(request, header)
+    raise Unauthorized("Forbidden")
 
 
-async def authenticate_ws(ws: Websocket, timeout: float = 5) -> bool:
-    try:
-        token = await asyncio.wait_for(ws.recv(), timeout=timeout)
-        if isinstance(token, bytes): token = token.decode()
-        if token is None or base64.b64decode(token).decode() != app.ctx.password:
-            raise Exception("Forbidden")
-    except Exception:
-        await ws.close()
-        return False
-    return True
+async def authenticate_ws(request: Request, ws: Websocket, timeout: float = 5) -> bool:
+    if _cookie_ok(request):
+        return True
+    if not is_blocked(request):
+        try:
+            token = await asyncio.wait_for(ws.recv(), timeout=timeout)
+            if _password_ok(token):
+                return True
+            record_failure(request, token)
+        except Exception:
+            pass
+    await ws.close()
+    return False
 
 
 @app.get("/")
 async def ping(request: Request):
-    return empty()
+    if request.host == PAGE_HOST:
+        return await file_response(f"{WEB_DIR}/index.html")
+    response = empty()
+    if request.headers.get("origin") == ALLOWED_ORIGIN and _password_ok(request.headers.get("auth", "")):
+        response.add_cookie(SESSION_COOKIE, create_session(), max_age=SESSION_SECONDS,
+                            httponly=True, secure=True, samesite="Strict")
+    return response
+
+
+@app.post("/logout")
+async def logout(request: Request):
+    response = empty()
+    response.delete_cookie(SESSION_COOKIE)
+    return response
 
 
 @app.get("/settings/camera")
@@ -126,7 +215,7 @@ async def update_camera_settings(request: Request):
 
 @app.websocket("/camera")
 async def camera_ws(request: Request, ws: Websocket):
-    if not await authenticate_ws(ws): return
+    if not await authenticate_ws(request, ws): return
     writer = None
     try:
         reader, writer = await asyncio.open_unix_connection(app.ctx.camera_socket)
@@ -143,7 +232,7 @@ async def camera_ws(request: Request, ws: Websocket):
 
 @app.websocket("/battery")
 async def battery_ws(request: Request, ws: Websocket):
-    if not await authenticate_ws(ws): return
+    if not await authenticate_ws(request, ws): return
     try:
         while True:
             is_charging = app.ctx.battery.is_charging()
@@ -315,6 +404,9 @@ async def update_display(request: Request):
             "config": app.ctx.config,
         }, file, indent=4)
     return empty()
+
+
+app.static("/", WEB_DIR, host=PAGE_HOST, name="web")
 
 
 if __name__ == "__main__":

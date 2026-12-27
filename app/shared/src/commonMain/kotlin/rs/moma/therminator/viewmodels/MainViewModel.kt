@@ -51,9 +51,11 @@ class MainViewModel : ViewModel(), KoinComponent {
         NetworkResponseService.response.onEach {
             when (it) {
                 Unauthorized -> {
-                    toastService.show("Authentication failed, wrong password")
+                    toastService.show(if (AuthProvider.password == "") "Session expired, log in again" else "Authentication failed, wrong password")
                     logout()
                 }
+
+                TooManyRequests -> toastService.show("Too many attempts, try again later")
 
                 Error -> {
                     _isLoggedIn.value = secureStore.load() != null
@@ -73,14 +75,15 @@ class MainViewModel : ViewModel(), KoinComponent {
 
     fun connectBatteryWebSocket() {
         if (batteryWsJob?.isActive == true) return
-        val header = AuthProvider.getHeaderValue() ?: return
+        if (AuthProvider.password == null) return
+        val header = AuthProvider.getHeaderValue()
         batteryWsJob = viewModelScope.launch {
             while (isActive) {
                 try {
                     val wsBaseUrl = api.baseUrl.replaceFirst("http", "ws")
                     httpClient.webSocket("${wsBaseUrl}/battery") {
                         _isServerOffline.value = false
-                        send(Frame.Text(header))
+                        header?.let { send(Frame.Text(it)) }
                         for (frame in incoming)
                             if (frame is Frame.Text)
                                 _batteryInfo.emit(BatteryInfo(frame.readText()))

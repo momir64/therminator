@@ -47,12 +47,13 @@ class CameraViewModel : ViewModel(), KoinComponent {
 
     fun startCameraWs() {
         if (cameraWsJob?.isActive == true) return
-        val header = AuthProvider.getHeaderValue() ?: return
+        if (AuthProvider.password == null) return
+        val header = AuthProvider.getHeaderValue()
         cameraWsJob = viewModelScope.launch {
             try {
                 val wsBaseUrl = api.baseUrl.replaceFirst("http", "ws")
                 httpClient.webSocket("${wsBaseUrl}/camera") {
-                    send(Frame.Text(header))
+                    header?.let { send(Frame.Text(it)) }
                     _isCameraOffline.value = false
                     for (frame in incoming)
                         if (frame is Frame.Text)

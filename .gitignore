@@ -2,3 +2,5 @@
 server/config.json
 server/alarms.json
 server/test.json
+server/session.key
+server/web

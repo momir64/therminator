@@ -1,27 +1,21 @@
 package rs.moma.therminator.data.local
 
+import rs.moma.therminator.data.remote.RestApi
 import kotlinx.browser.localStorage
-import kotlinx.browser.window
+
+private fun requestLogout(url: String): Unit = js("{ fetch(url, { method: 'POST' }).catch(function () {}); }")
 
 class WebSecureStore : SecureStore {
-    private val PASS_KEY = "password"
-    private val XOR_KEY = 0x64
-
-    private fun xor(bytes: ByteArray) = bytes.map { it.toInt().xor(XOR_KEY).toByte() }.toByteArray()
+    private val SESSION_KEY = "loggedIn"
 
     override suspend fun save(password: String) {
-        val bytes = password.encodeToByteArray()
-        val base64 = window.btoa(xor(bytes).decodeToString())
-        localStorage.setItem(PASS_KEY, base64)
+        localStorage.setItem(SESSION_KEY, "true")
     }
 
-    override suspend fun load(): String? {
-        val base64 = localStorage.getItem(PASS_KEY) ?: return null
-        val original = xor(window.atob(base64).encodeToByteArray())
-        return original.decodeToString()
-    }
+    override suspend fun load(): String? = localStorage.getItem(SESSION_KEY)?.let { "" }
 
     override suspend fun clear() {
-        localStorage.removeItem(PASS_KEY)
+        if (localStorage.getItem(SESSION_KEY) != null) requestLogout("${RestApi.BASE_URL}/logout")
+        localStorage.removeItem(SESSION_KEY)
     }
 }

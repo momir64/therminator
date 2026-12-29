@@ -15,5 +15,5 @@ rm -rf server/web
 sudo -u therminator mkdir server/web
 sudo -u therminator tar -xzf - -C server/web < "$archive"
 
-systemctl restart therminator.service therminator-camera.service
+systemctl restart therminator.service therminator-camera.service therminator-display.service
 echo "therminator updated and restarted"

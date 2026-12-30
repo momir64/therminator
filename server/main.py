@@ -129,7 +129,7 @@ def _cookie_ok(request: Request) -> bool:
 
 @app.middleware("request")
 async def auth_middleware(request: Request):
-    if request.path in ("/camera", "/battery", "/health", "/health/speaker"):
+    if request.path in ("/camera", "/battery", "/health"):
         return
     if request.host == PAGE_HOST and request.route and request.route.name.endswith((".web", ".ping")):
         return
@@ -212,12 +212,8 @@ async def health(request: Request):
         "display": display_alive(),
         "camera": await camera_alive(),
         "power": bool(app.ctx.battery.is_charging()),
+        "speaker": await speaker_connected(),
     })
-
-
-@app.get("/health/speaker")
-async def speaker_health(request: Request):
-    return health_response({"speaker": await speaker_connected()})
 
 
 @app.post("/logout")

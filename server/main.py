@@ -120,7 +120,11 @@ def is_blocked(request: Request) -> bool:
 
 
 def record_failure(request: Request, guess):
-    app.ctx.failures.setdefault(client_address(request), {}).setdefault(guess, time.monotonic())
+    address = client_address(request)
+    guesses = app.ctx.failures.setdefault(address, {})
+    if guess not in guesses:
+        print(f"Login failed from {address}", flush=True)
+    guesses.setdefault(guess, time.monotonic())
 
 
 def _cookie_ok(request: Request) -> bool:

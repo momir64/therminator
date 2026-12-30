@@ -21,6 +21,10 @@ SOUND_TEST_FILE = f"{WORKING_DIR}/test.json"
 ALARMS_FILE = f"{WORKING_DIR}/alarms.json"
 CONFIG_FILE = f"{WORKING_DIR}/config.json"
 SECRET_FILE = f"{WORKING_DIR}/session.key"
+HEARTBEAT_FILE = "/tmp/therminator.heartbeat"
+HEARTBEAT_TIMEOUT = 30
+CAMERA_TIMEOUT = 10
+SPEAKER_TIMEOUT = 10
 WEB_DIR = f"{WORKING_DIR}/web"
 PAGE_HOST = "clock.moma.rs"
 ALLOWED_ORIGIN = f"https://{PAGE_HOST}"
@@ -125,7 +129,7 @@ def _cookie_ok(request: Request) -> bool:
 
 @app.middleware("request")
 async def auth_middleware(request: Request):
-    if request.path in ("/camera", "/battery"):
+    if request.path in ("/camera", "/battery", "/health", "/health/speaker"):
         return
     if request.host == PAGE_HOST and request.route and request.route.name.endswith((".web", ".ping")):
         return
@@ -165,6 +169,55 @@ async def ping(request: Request):
         response.add_cookie(SESSION_COOKIE, create_session(), max_age=SESSION_SECONDS,
                             httponly=True, secure=True, samesite="Strict")
     return response
+
+
+def display_alive():
+    try:
+        return time.time() - os.path.getmtime(HEARTBEAT_FILE) < HEARTBEAT_TIMEOUT
+    except OSError:
+        return False
+
+
+async def camera_alive():
+    writer = None
+    try:
+        reader, writer = await asyncio.open_unix_connection(app.ctx.camera_socket)
+        return bool(await asyncio.wait_for(reader.readline(), timeout=CAMERA_TIMEOUT))
+    except (OSError, asyncio.TimeoutError):
+        return False
+    finally:
+        if writer is not None: writer.close()
+
+
+async def speaker_connected():
+    process = None
+    try:
+        process = await asyncio.create_subprocess_exec("bluetoothctl", "info", app.ctx.config["speaker"]["mac"],
+                                                       stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        output, _ = await asyncio.wait_for(process.communicate(), timeout=SPEAKER_TIMEOUT)
+        return b"Connected: yes" in output
+    except (OSError, asyncio.TimeoutError):
+        if process is not None and process.returncode is None: process.kill()
+        return False
+
+
+def health_response(checks):
+    failed = [name for name, passed in checks.items() if not passed]
+    return json_response({"failed": failed}, status=503 if failed else 200)
+
+
+@app.get("/health")
+async def health(request: Request):
+    return health_response({
+        "display": display_alive(),
+        "camera": await camera_alive(),
+        "power": bool(app.ctx.battery.is_charging()),
+    })
+
+
+@app.get("/health/speaker")
+async def speaker_health(request: Request):
+    return health_response({"speaker": await speaker_connected()})
 
 
 @app.post("/logout")

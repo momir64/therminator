@@ -25,6 +25,7 @@ SOUND_TEST_FILE = f"{WORKING_DIR}/test.json"
 CONFIG_FILE = f"{WORKING_DIR}/config.json"
 ALARMS_FILE = f"{WORKING_DIR}/alarms.json"
 ICONS_DIR = f"{WORKING_DIR}/icons"
+HEARTBEAT_FILE = "/tmp/therminator.heartbeat"
 NEXT_ALARM_DISPLAY_DURATION = 3200
 CAMERA_DISMISS_ALARM_TIMEOUT = 15 * 60
 CAMERA_DISMISS_GRACE_PERIOD = 60
@@ -288,6 +289,7 @@ class Display:
             self.time_label.config(text=time.strftime("%H:%M"))
             self.time_label.config(font=self.time_font)
         self.battery_label.config(text=self.get_battery())
+        with open(HEARTBEAT_FILE, "w"): pass
         self.root.after(1000, self.update)
 
     def update_weather(self):

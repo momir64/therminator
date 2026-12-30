@@ -206,7 +206,7 @@ def health_response(checks):
     return json_response({"failed": failed}, status=503 if failed else 200)
 
 
-@app.get("/health")
+@app.route("/health", methods=["GET", "HEAD"])
 async def health(request: Request):
     return health_response({
         "display": display_alive(),

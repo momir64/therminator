@@ -15,5 +15,9 @@ rm -rf server/web
 sudo -u therminator mkdir server/web
 sudo -u therminator tar -xzf - -C server/web < "$archive"
 
+for unit in therminator therminator-camera therminator-display; do
+    cp server/deploy/$unit.service.d/hardening.conf /etc/systemd/system/$unit.service.d/hardening.conf
+done
+systemctl daemon-reload
 systemctl restart therminator.service therminator-camera.service therminator-display.service
 echo "therminator updated and restarted"

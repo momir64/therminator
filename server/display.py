@@ -249,7 +249,7 @@ class Display:
 
     @staticmethod
     def get_battery_icon_filepath(percent, charging):
-        if percent is None: return "battery"
+        if percent is None: return os.path.join(ICONS_DIR, "battery.svg")
         level = next(idx for idx, threshold in enumerate([20, 30, 40, 50, 60, 75, 90, 100]) if percent <= threshold)
         return os.path.join(ICONS_DIR, f"battery_charging_{level}.svg" if charging else f"battery_{level}.svg")
 
@@ -282,6 +282,7 @@ class Display:
         threading.Thread(target=observer.start, daemon=True).start()
 
     def update(self):
+        self.root.after(1000, self.update)
         while not self.task_queue.empty():
             self.task_queue.get()()
         self.check_alarms()
@@ -290,7 +291,6 @@ class Display:
             self.time_label.config(font=self.time_font)
         self.battery_label.config(text=self.get_battery())
         with open(HEARTBEAT_FILE, "w"): pass
-        self.root.after(1000, self.update)
 
     def update_weather(self):
         async def _update_weather_inner():
